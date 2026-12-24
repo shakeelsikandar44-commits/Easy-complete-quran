@@ -134,23 +134,28 @@ const URL0="https://raw.githubusercontent.com/semarketir/quranjson/master/source
 const $=id=>document.getElementById(id),player=new Audio();
 let cur=1,last=null;
 const pad=n=>String(n).padStart(3,"0");
-function stop(){player.pause();last?.classList.remove("on");last=null}
+function stop(){player.onended=null;player.pause();last?.classList.remove("on");last=null}
 function recite(el,s,a){
  stop();
  const src=rec!=="ghamdi"?"https://everyayah.com/data/"+QARI[rec][1]+"/"+pad(s)+pad(a)+".mp3":E[s]?"data:audio/mpeg;base64,"+E[s][a-1]:URL0+pad(s)+"/"+pad(a)+".mp3";
  el.classList.add("on");last=el;
  $("now").textContent="Qari "+QARI[rec][0];
  player.src=src;
- player.onended=()=>el.classList.remove("on");
- player.play().catch(e=>{if(e.name!=="AbortError"){el.classList.remove("on");$("now").textContent="Awaz nahi chali. Downloaded file ko browser mein, internet on kar ke kholein.\nAudio did not play. Open the downloaded file in a browser with internet on."}});
+ el.scrollIntoView({block:"center",behavior:"smooth"});
+ player.onended=()=>{el.classList.remove("on");const nx=el.nextElementSibling;if(nx)nx.go();else{last=null;$("now").textContent="Surah mukammal ho gayi\nSurah complete"}};
+ player.play().catch(e=>{if(e.name!=="AbortError"){el.classList.remove("on");last=null;$("now").textContent="Awaz nahi chali. Internet check kar ke dobara tap karein.\nAudio did not play. Check your internet and tap again."}});
+}
+function play(el){
+ if(last){stop();$("now").textContent="Tilawat ruk gayi\nStopped";return}
+ (el.classList.contains("mark")?el:$("sheet").firstElementChild).go();
 }
 function show(n){
  stop();cur=n;sel=0;const [name,ar,bis,v]=Q[n-1],sh=$("sheet");sh.textContent="";
  $("title").textContent=n+". "+name+" ("+ar+")";
- const add=(text,s,a)=>{const d=document.createElement("div");d.className="h";d.tabIndex=0;d.textContent=text;if(s===n)d.dataset.a=a;d.onclick=()=>{sel=s===n?a:1;recite(d,s,a)};d.onkeydown=e=>{if(e.key==="Enter")d.click()};sh.append(d)};
+ const add=(text,s,a)=>{const d=document.createElement("div");d.className="h";d.tabIndex=0;d.textContent=text;if(s===n)d.dataset.a=a;d.go=()=>{sel=s===n?a:1;recite(d,s,a)};d.onclick=()=>play(d);d.onkeydown=e=>{if(e.key==="Enter")d.click()};sh.append(d)};
  if(bis)add(Q[0][3][0],1,1);
  v.forEach((t,i)=>add(t+" \u06dd"+(i+1).toLocaleString("ar-EG"),n,i+1));
- $("now").textContent="Kisi ayat par ungli rakhein\nTouch any ayah";
+ $("now").textContent="Poori surah sunne ke liye tap karein, rokne ke liye dobara\nTap to hear the whole surah, tap again to stop";
  mark();
  $("prev").disabled=n===1;$("next").disabled=n===114;
 }
